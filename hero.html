@@ -94,7 +94,7 @@
 
 <script>
 (function(){
-  var ENGINE_SRC = 'engine-10f63e89.js';   // empty = engine is inlined above (standalone build)
+  var ENGINE_SRC = 'engine-ba39c985.js';   // empty = engine is inlined above (standalone build)
   var ACCENT = '#F37021';
   var SHAPES = [['sq','Square'],['2q','2Q'],['3q','3Q'],['round','Round'],['half','Half round'],['quarter','Quarter'],['race','Racetrack']];
   var NAMES = {sq:'Square',  '1q':'1Q corner','2q':'2Q','3q':'3Q',round:'Round',half:'Half round',quarter:'Quarter round',race:'Racetrack'};
@@ -175,7 +175,7 @@
       $('sub').textContent = 'parts placed';
     } else {
       $('code').textContent = info.code || NAMES[state.shape] || '';
-      $('sub').textContent = info.plan ? (info.plan + ' plan · ' + info.depth + ' deep') : '';
+      $('sub').textContent = info.summary || (info.plan ? (info.plan + ' plan · ' + info.depth + ' deep') : '');
     }
     var sel = !build && info.selected;
     $('sel').hidden = !sel;
