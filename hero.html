@@ -65,7 +65,7 @@
   <div class="view" id="view">
     <canvas id="c" aria-label="3D model of a Pocket Form Isolator form. Drag to rotate."></canvas>
     <img class="poster" id="poster" alt="" aria-hidden="true" decoding="async">
-    <div class="badge"><div class="code" id="code">42SQ16</div><div class="sub" id="sub">42" &times; 42" plan &middot; 16" deep</div></div>
+    <div class="badge"><div class="code" id="code">36SQ12</div><div class="sub" id="sub">36" &times; 36" plan &middot; 12" deep</div></div>
     <div class="sel" id="sel" hidden><div class="cat" id="selCat"></div><div class="lbl" id="selLbl"></div></div>
     <div class="done" id="done" role="status" hidden>
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5 L9.5 18 L20 6"/></svg>
@@ -94,7 +94,7 @@
 
 <script>
 (function(){
-  var ENGINE_SRC = 'engine-9f8d5c3a.js';   // empty = engine is inlined above (standalone build)
+  var ENGINE_SRC = 'engine-15956d2a.js';   // empty = engine is inlined above (standalone build)
   var ACCENT = '#F37021';
   var SHAPES = [['sq','Square'],['2q','2Q'],['3q','3Q'],['round','Round'],['half','Half round'],['quarter','Quarter'],['race','Racetrack']];
   var NAMES = {sq:'Square',  '1q':'1Q corner','2q':'2Q','3q':'3Q',round:'Round',half:'Half round',quarter:'Quarter round',race:'Racetrack'};
@@ -126,7 +126,7 @@
 
   function init(){
     viewer = window.PFI3D.create(canvas, { mode:'light', partColor:'#74787C', accent:ACCENT, onChange:function(info){ state.info = info; render(); } });
-    viewer.set({ shape:'sq', a:42, b:42, depth:16 });
+    viewer.set({ shape:'sq', a:36, b:36, depth:12 });
     if (state.shape !== 'sq') viewer.set({ shape:state.shape });
     viewer.setView({ view:'assembled', step:0, context:true, slab:false, dims:true, colorBy:false });
     if (state.mode !== 'configure') viewer.setMode(state.mode);
