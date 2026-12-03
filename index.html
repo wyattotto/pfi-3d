@@ -79,6 +79,10 @@
   .big{font-family:Anton,Impact,sans-serif;font-size:26px;line-height:1.05;text-transform:uppercase;margin:0}
   .track{height:8px;background:var(--rule);overflow:hidden}
   .track i{display:block;height:100%;background:var(--orange);transition:width .25s}
+  .need{display:flex;flex-direction:column;gap:2px;padding:11px 14px;background:#fff;border:1px solid var(--rule);border-left:3px solid var(--orange)}
+  .need small{font-size:12px;color:var(--soft)}
+  .need b{font-family:Anton,Impact,sans-serif;font-weight:400;font-size:24px;line-height:1.1}
+  .need span{font-weight:600}
   .win{padding:12px 14px;background:var(--tint);border:2px solid var(--orange)}
   .win b{display:block;font-family:Anton,Impact,sans-serif;font-weight:400;font-size:20px;text-transform:uppercase}
   .btn{height:44px;border:1px solid var(--ink);background:#fff;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
@@ -132,11 +136,11 @@
   </main>
 </div>
 
-<script src="engine-15956d2a.js"></script>
+<script src="engine-9191808c.js"></script>
 <script>
 (function(){
   var ACCENT = '#F37021';
-  var DEFAULTS = { mode:'configure', shape:'sq', a:36, b:36, e:6, s:36, depth:12, view:'assembled', step:0, context:true, slab:false, dims:true, colorBy:false, info:null };
+  var DEFAULTS = { mode:'configure', shape:'sq', a:36, b:36, e:6, s:36, depth:12, view:'assembled', step:0, context:true, slab:false, dims:true, colorBy:false, plate:false, plateW:14, plateL:14, clear:3, info:null };
   var S = Object.assign({}, DEFAULTS);
   var embedded = (function(){ try { return window.self !== window.top; } catch (e) { return true; } })();
   var params = new URLSearchParams(location.search);
@@ -153,17 +157,30 @@
     race:'<rect x="3" y="8" width="22" height="12" rx="6"/>'
   };
   var TILES = [['sq','Square'],['1q','1Q'],['2q','2Q'],['3q','3Q'],['round','Round'],['half','Half round'],['quarter','Quarter'],['race','Racetrack']];
-  var RANGE = { a:[12,144,6], b:[12,144,6], e:[6,72,6], s:[6,144,6], depth:[4,48,1] };
+  var RANGE = { a:[12,144,6], b:[12,144,6], e:[6,72,6], s:[6,144,6], depth:[4,48,1], plateW:[6,48,1], plateL:[6,48,1], clear:[1,6,0.5] };
   var clamp = function(k, n){ return Math.max(RANGE[k][0], Math.min(RANGE[k][1], n)); };
-  // Share links: ?shape=sq&a=42&b=42&d=16 (&mode=build, &view=exploded). The address keeps up as you change things.
+  // Base plate rule (same as the canvas): the plate sits square to the grid and the pocket turns 45° around it.
+  // Pocket side needed = (W + L) / 1.414 + 2 × clear, rounded up to the next 6" size.
+  function fit(w, l, c){ var need = 2 * ((w + l) / (2 * Math.SQRT2) + c); return { need:need, size:Math.max(12, 6 * Math.ceil(need / 6 - 1e-9)) }; }
+  function setPlate(w, l, c){ var f = fit(w, l, c); S.plateW = w; S.plateL = l; S.clear = c; S.a = S.b = f.size; }
+  // With a plate the pocket stays square and never smaller than the plate needs.
+  function fixPlate(){ if (!S.plate) return; var n = Math.min(144, Math.max(S.a, fit(S.plateW, S.plateL, S.clear).size)); S.shape = 'sq'; S.a = S.b = n; }
+  // Share links: ?shape=sq&a=42&b=42&d=16 (&mode=build, &view=exploded, &plate=14x16&clear=3). The address keeps up as you change things.
   if (NAMES[params.get('shape')]) S.shape = params.get('shape');
   ['a','b','e','s'].forEach(function(k){ var n = parseFloat(params.get(k)); if (isFinite(n)) S[k] = clamp(k, Math.round(n / 6) * 6); });
   var pd = parseFloat(params.get('d')); if (isFinite(pd)) S.depth = clamp('depth', Math.round(pd * 2) / 2);
   if (params.get('mode') === 'build') S.mode = 'build';
   if (['assembled','exploded','steps'].indexOf(params.get('view')) >= 0) S.view = params.get('view');
+  var pp = /^(\d+(?:\.\d+)?)x(\d+(?:\.\d+)?)$/i.exec(params.get('plate') || '');
+  if (pp) {
+    S.plate = true; S.slab = true;
+    S.plateW = clamp('plateW', Math.round(+pp[1])); S.plateL = clamp('plateL', Math.round(+pp[2]));
+    var pc = parseFloat(params.get('clear')); if (isFinite(pc)) S.clear = clamp('clear', Math.round(pc * 2) / 2);
+    if (!isFinite(parseFloat(params.get('a')))) S.a = 0;   // no pocket size given: use the smallest that fits
+  }
   // 3Q legs must reach past the wall corner (same rule as the engine's minLegs3q)
   function fix3q(){ if (S.shape === '3q' && S.a <= S.b / 2) S.a = clamp('a', 6 * Math.floor(S.b / 12) + 6); }
-  fix3q();
+  fix3q(); fixPlate();
   var $ = function(id){ return document.getElementById(id); };
   var esc = function(t){ return String(t == null ? '' : t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); };
   var coarse = window.matchMedia && matchMedia('(hover: none) and (pointer: coarse)').matches;
@@ -172,7 +189,7 @@
   var canvas = $('c');
   var viewer = window.PFI3D.create(canvas, { mode:'light', partColor:'#74787C', accent:ACCENT, onChange:function(info){ S.info = info; render(); } });
   function sync(){
-    viewer.set({ shape:S.shape, a:S.a, b:S.b, e:S.e, s:S.s, depth:S.depth });
+    viewer.set({ shape:S.shape, a:S.a, b:S.b, e:S.e, s:S.s, depth:S.depth, plateW:S.plate ? S.plateW : 0, plateL:S.plateL, clear:S.clear });
     viewer.setView({ view:S.view, step:S.step, context:S.context, slab:S.slab, dims:S.dims, colorBy:S.colorBy });
     viewer.setMode(S.mode);
     if (!kiosk) {
@@ -185,6 +202,7 @@
       q.set('d', S.depth);
       if (S.mode === 'build') q.set('mode', 'build');
       if (S.view !== 'assembled') q.set('view', S.view);
+      if (S.plate) { q.set('plate', S.plateW + 'x' + S.plateL); q.set('clear', S.clear); }
       try { history.replaceState(null, '', '?' + q.toString()); } catch (e) {}
     }
   }
@@ -199,6 +217,12 @@
       '<button type="button" class="pm" data-act="bump" data-k="' + k + '" data-d="1" aria-label="' + label + ' larger">+</button></div></div>';
   }
   function pressed(on){ return ' aria-pressed="' + (on ? 'true' : 'false') + '"'; }
+  function tog(attrs, on, label){
+    return '<button type="button" class="tog" ' + attrs + pressed(on) + '><span class="box">' +
+      (on ? '<svg width="12" height="12" viewBox="0 0 22 22" aria-hidden="true"><path d="M4 11.5 L9 16 L18 6" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>' : '') +
+      '</span><span>' + label + '</span></button>';
+  }
+  var half = function(n){ return n % 1 ? (Math.floor(n) ? Math.floor(n) + '-1/2"' : '1/2"') : n + '"'; };
 
   function render(){
     var info = S.info || { parts:[], steps:[], layers:[], total:0, placed:0, plan:'', depth:'', code:null, complete:false, selected:null };
@@ -226,9 +250,20 @@
       });
       h += '</div></div>';
 
+      h += '<div class="grp"><h2>Base plate</h2>' + tog('data-act="plate"', S.plate, 'Size the pocket around a base plate');
+      if (S.plate) {
+        var pinfo = info.plate, fitNow = fit(S.plateW, S.plateL, S.clear);
+        h += stepper('plateW', 'Plate width', S.plateW + '"') + stepper('plateL', 'Plate length', S.plateL + '"') + stepper('clear', 'Clear at the corners', half(S.clear));
+        h += '<div class="need"><small>Pocket needed</small><b>' + esc(pinfo ? pinfo.needText : '') + '</b><span>' +
+          esc(pinfo ? S.a + '" pocket · ' + pinfo.actualText + ' clear at the plate corners' + (S.a > fitNow.size ? ' (smallest that fits: ' + fitNow.size + '")' : '') : '') + '</span></div>';
+        h += '<p class="note">The plate sits square to the column grid and the pocket turns 45° around it, rounded up to the next 6" size. Sawcuts show with Finished slab.</p>';
+      }
+      h += '</div>';
+
       var lbl = { sq:['Length','Width'], '1q':['Length',''], '2q':['Side 1','Side 2'], '3q':['Legs','Back'] }[sh] || ['',''];
       h += '<div class="grp"><h2>Size</h2>';
-      if (sh === 'sq' || sh === '1q' || sh === '2q' || sh === '3q') {
+      if (S.plate) h += stepper('a', 'Pocket size', S.a + '"');
+      else if (sh === 'sq' || sh === '1q' || sh === '2q' || sh === '3q') {
         h += stepper('a', lbl[0], S.a + '"');
         if (sh !== '1q') h += stepper('b', lbl[1], S.b + '"');
       }
@@ -251,9 +286,7 @@
       }
       h += '<div>';
       [['context','Footing, walls & column'],['slab','Finished slab'],['dims','Dimensions'],['colorBy','Color by part type']].forEach(function(t){
-        h += '<button type="button" class="tog" data-act="tog" data-k="' + t[0] + '"' + pressed(S[t[0]]) + '><span class="box">' +
-          (S[t[0]] ? '<svg width="12" height="12" viewBox="0 0 22 22" aria-hidden="true"><path d="M4 11.5 L9 16 L18 6" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>' : '') +
-          '</span><span>' + t[1] + '</span></button>';
+        h += tog('data-act="tog" data-k="' + t[0] + '"', S[t[0]], t[1]);
       });
       h += '</div></div>';
 
@@ -291,8 +324,19 @@
     var b = e.target.closest('[data-act]'); if (!b || b.disabled) return;
     var a = b.dataset.act, v = b.dataset.v;
     if (a === 'mode') S.mode = v;
-    else if (a === 'shape') { S.shape = v; S.step = 0; }
-    else if (a === 'bump') { var k = b.dataset.k, r = RANGE[k]; S[k] = Math.max(r[0], Math.min(r[1], S[k] + r[2] * Number(b.dataset.d))); }
+    else if (a === 'shape') { S.shape = v; S.step = 0; if (v !== 'sq') S.plate = false; }
+    else if (a === 'plate') {
+      if (S.plate) S.plate = false;
+      else { S.plate = true; S.shape = 'sq'; S.a = S.b = fit(S.plateW, S.plateL, S.clear).size; S.slab = true; S.view = 'assembled'; S.step = 0; }
+    }
+    else if (a === 'bump') {
+      var k = b.dataset.k, r = RANGE[k], n = clamp(k, S[k] + r[2] * Number(b.dataset.d));
+      if (k === 'plateW') setPlate(n, S.plateL === S.plateW ? n : S.plateL, S.clear);   // square plates stay square
+      else if (k === 'plateL') setPlate(S.plateW, n, S.clear);
+      else if (k === 'clear') setPlate(S.plateW, S.plateL, n);
+      else if (k === 'a' && S.plate) S.a = S.b = Math.max(fit(S.plateW, S.plateL, S.clear).size, n);
+      else S[k] = n;
+    }
     else if (a === 'depth') S.depth = Number(v);
     else if (a === 'view') S.view = v;
     else if (a === 'step') { var n = Math.max(1, (S.info && S.info.steps.length) || 1); S.step = Math.max(0, Math.min(n - 1, S.step + Number(b.dataset.d))); }
@@ -300,7 +344,7 @@
     else if (a === 'reset') { viewer.resetView(); return; }
     else if (a === 'scatter') { viewer.scatter(); return; }
     else if (a === 'solve') { viewer.solve(); return; }
-    fix3q();
+    fix3q(); fixPlate();
     sync(); render();
   });
 
