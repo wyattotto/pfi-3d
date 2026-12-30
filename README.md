@@ -4,7 +4,7 @@ Interactive 3D model of Pocket Form Isolator forms, used on pocketformisolator.c
 
 | Page | What it is | Used where |
 |---|---|---|
-| `index.html` | Full builder: shape, base plate sizing, size, depth, views, parts list, build-it-yourself mode | 3D Builder page on the site; trade shows and sales meetings |
+| `index.html` | Full builder: shape (incl. bath tub and half bath tub), base plate sizing, size, depth, views, parts list, build-it-yourself mode | 3D Builder page on the site; trade shows and sales meetings |
 | `hero.html` | Compact model with shape chips and build mode | Home page hero (Wix "Embed a site" box) |
 | `engine.js` | The 3D engine (three.js bundled), shared by both pages | — |
 
