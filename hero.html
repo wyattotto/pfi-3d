@@ -96,8 +96,8 @@
 (function(){
   var ENGINE_SRC = 'engine-4b85b3fc.js';   // empty = engine is inlined above (standalone build)
   var ACCENT = '#F37021';
-  var SHAPES = [['sq','Square'],['2q','2Q'],['3q','3Q'],['round','Round'],['half','Half round'],['quarter','Quarter'],['race','Racetrack']];
-  var NAMES = {sq:'Square',  '1q':'1Q corner','2q':'2Q','3q':'3Q',round:'Round',half:'Half round',quarter:'Quarter round',race:'Racetrack'};
+  var SHAPES = [['sq','Square'],['2q','2Q'],['3q','3Q'],['round','Round'],['half','Half round'],['quarter','Quarter'],['race','Racetrack'],['bt','Bath tub'],['hbt','Half bath tub']];
+  var NAMES = {sq:'Square',  '1q':'1Q corner','2q':'2Q','3q':'3Q',round:'Round',half:'Half round',quarter:'Quarter round',race:'Racetrack',bt:'Bath tub',hbt:'Half bath tub'};
   var state = { mode:'configure', shape:'sq', info:null };
   var coarse = window.matchMedia && matchMedia('(hover: none) and (pointer: coarse)').matches;
   window.addEventListener('pointerdown', function(e){ var t = e.pointerType === 'touch'; if (t !== coarse) { coarse = t; render(); } }, { capture:true, passive:true });
@@ -116,7 +116,7 @@
 
   // Until someone interacts, show a still of the model (same view the engine opens on)
   // and don't load or run the 3D engine at all. Keeps page-load CPU near zero.
-  var POSTERS = [['hero-poster-d.webp', 0.8418], ['hero-poster-m.webp', 0.9175]];
+  var POSTERS = [['hero-poster-d.webp', 0.8418], ['hero-poster-m.webp', 1.0412]];
   (function pickPoster(){
     if (!ENGINE_SRC) { poster.remove(); return; }
     var ar = (view.clientWidth || 1) / (view.clientHeight || 1), best = POSTERS[0];
