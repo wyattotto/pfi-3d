@@ -1,5 +1,5 @@
 // DO NOT EDIT. Written by scripts/build.js from the files in src/.
-// PFI rules engine version 1.0.0. Part rules from Order Builder page version 1798489887-9717, published Dec 28, 2026.
+// PFI rules engine version 1.1.0. Part rules from Order Builder page version 1798489887-9717, published Dec 28, 2026.
 // Load it with a script tag, then use PFIRules.PFI, PFIRules.pocket and the rest.
 var PFIRules = (() => {
 'use strict';
@@ -595,14 +595,18 @@ function readColumn(column) {
 
 // ---------- Sizing rules ----------
 
+// How far off the wall face a point has to be to clear the plate, when the sides that meet there run
+// at 45° to the wall. It holds for a 2Q and for the sloping sides of a home plate.
+const pointNeeded = ({ A, B, walls: [w] }, c) => w + B + A + DIAGONAL * c;
+
 // The smallest size of each shape that keeps the clearance. A is half the plate width along the
 // wall, B is half the plate depth into the slab, c is the clearance.
 const NEEDED = {
   // Free-standing, turned 45° to the column lines.
   SQ: ({ A, B }, c) => ({ side: DIAGONAL * (A + B) + 2 * c }),
   // Two equal sides at 45° to the wall. pointHeight is from the wall face to the point.
-  '2Q': ({ A, B, walls: [w] }, c) => {
-    const pointHeight = w + B + A + DIAGONAL * c;
+  '2Q': (col, c) => {
+    const pointHeight = pointNeeded(col, c);
     return { pointHeight, side: DIAGONAL * pointHeight };
   },
   // One side at 45° across the corner, the same distance out on each wall. Off the second wall,
@@ -611,16 +615,22 @@ const NEEDED = {
     const distanceOut = (w1 + B) + (w2 + A) + DIAGONAL * c;
     return { distanceOut, side: DIAGONAL * distanceOut };
   },
-  // Two returns straight off the wall, then two equal sides at 45° meeting at a point.
-  HP: ({ A, B, walls: [w] }, c) => {
-    const openEnd = 2 * A + 2 * c;
-    return { openEnd, side: openEnd / DIAGONAL, ret: w + B };
+  // Two returns straight off the wall, then two equal sides at 45° meeting at a point. The returns
+  // keep the clearance beside the plate, and the point keeps it at the sloping sides (Wyatt, Dec 30).
+  HP: (col, c) => {
+    const openEnd = 2 * col.A + 2 * c;
+    return { openEnd, side: openEnd / DIAGONAL, ret: returnNeeded(col, openEnd, c) };
   },
   // A round is measured along its radius, from the column centre through the plate corner to the curve.
   round: ({ A, B }, c) => ({ radius: Math.hypot(A, B) + c }),
 };
 
 const homePlateOpenEnd = side => DIAGONAL * side;
+
+// The shortest return for a home plate with this open end. It reaches the far edge of the plate, and
+// it puts the point far enough off the wall. The point is half the open end past the returns.
+const farEdge = ({ B, walls: [w] }) => w + B;
+const returnNeeded = (col, openEnd, c) => Math.max(farEdge(col), pointNeeded(col, c) - openEnd / 2);
 
 // A measurement that is over by less than this is a rounding error in the arithmetic, not a size.
 const NOTHING = 1e-9;
@@ -707,7 +717,12 @@ function typedPocket(column, part, settings) {
   if (shape === 'home plate') {
     const needed = NEEDED.HP(col, c), openEnd = homePlateOpenEnd(part.length);
     if (isShort(openEnd, needed.openEnd)) warnings.push(`A ${part.length}" side ${breaks}: the open end is ${inches(openEnd)} and this plate needs ${inches(needed.openEnd)}.`);
-    if (isShort(part.ret, needed.ret)) warnings.push(`A ${part.ret}" return is short: it is ${inches(needed.ret)} from the wall face to the far edge of the plate.`);
+    if (isShort(part.ret, farEdge(col))) warnings.push(`A ${part.ret}" return is short: it is ${inches(farEdge(col))} from the wall face to the far edge of the plate.`);
+    const spare = part.ret + openEnd / 2 - pointNeeded(col, c);    // how much further out the point is than it has to be
+    if (isShort(spare, 0)) {
+      const gap = Math.max(0, c + spare / DIAGONAL);
+      warnings.push(`A ${part.ret}" return with ${part.length}" sides ${breaks}: the plate is ${inches(gap)} from the sloping side. With these sides the return has to be ${inches(returnNeeded(col, openEnd, c))} or more.`);
+    }
     return done(needed);
   }
   if (part.type === 'straight') {
