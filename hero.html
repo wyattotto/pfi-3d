@@ -94,7 +94,8 @@
 
 <script>
 (function(){
-  var ENGINE_SRC = 'engine-4b85b3fc.js';   // empty = engine is inlined above (standalone build)
+  var RULES_SRC = 'pfi-rules.js?v=1.1.0';   // the shared rules; the engine reads them, so they run first
+  var ENGINE_SRC = 'engine-dd09da35.js';   // empty = rules and engine are inlined above (standalone build)
   var ACCENT = '#F37021';
   var SHAPES = [['sq','Square'],['2q','2Q'],['3q','3Q'],['round','Round'],['half','Half round'],['quarter','Quarter'],['race','Racetrack'],['bt','Bath tub'],['hbt','Half bath tub']];
   var NAMES = {sq:'Square',  '1q':'1Q corner','2q':'2Q','3q':'3Q',round:'Round',half:'Half round',quarter:'Quarter round',race:'Racetrack',bt:'Bath tub',hbt:'Half bath tub'};
@@ -137,13 +138,23 @@
   function start(){
     if (viewer || loading) return;
     loading = true;
-    if (window.PFI3D) { init(); return; }
+    if (window.PFIRules && window.PFI3D) { init(); return; }
     document.documentElement.classList.add('loading');
-    var s = document.createElement('script');
-    s.src = ENGINE_SRC; s.async = true;
-    s.onload = init;
-    s.onerror = function(){ loading = false; document.documentElement.classList.remove('loading'); };
-    document.head.appendChild(s);
+    // Both files download together and run in this order. If either fails, the next click or tap tries again.
+    var left = 2, failed = false;
+    function settled(ok){
+      if (!ok) failed = true;
+      if (--left) return;
+      if (!failed) { init(); return; }
+      loading = false; document.documentElement.classList.remove('loading');
+    }
+    [RULES_SRC, ENGINE_SRC].forEach(function(src){
+      var s = document.createElement('script');
+      s.src = src; s.async = false;
+      s.onload = function(){ settled(true); };
+      s.onerror = function(){ settled(false); };
+      document.head.appendChild(s);
+    });
   }
   // Real input only. Browsers send a synthetic zero-movement pointer event at load, so a
   // pointermove counts only when the cursor actually moved.
