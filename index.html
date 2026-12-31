@@ -153,7 +153,8 @@
   </main>
 </div>
 
-<script src="engine-4b85b3fc.js"></script>
+<script src="pfi-rules.js?v=1.0.0"></script>
+<script src="engine-dd09da35.js"></script>
 <script>
 (function(){
   var ACCENT = '#F37021';
@@ -178,9 +179,8 @@
   var TILES = [['sq','Square'],['1q','1Q'],['2q','2Q'],['3q','3Q'],['round','Round'],['half','Half round'],['quarter','Quarter'],['race','Racetrack'],['bt','Bath tub'],['hbt','Half bath tub']];
   var RANGE = { a:[6,144,6], b:[6,144,6], e:[6,72,6], s:[6,144,6], depth:[4,48,1], plateW:[6,48,1], plateL:[6,48,1], clear:[1,6,0.5] };
   var clamp = function(k, n){ return Math.max(RANGE[k][0], Math.min(RANGE[k][1], n)); };
-  // Base plate rule (same as the canvas): the plate sits square to the grid and the pocket turns 45° around it.
-  // Pocket side needed = (W + L) / 1.414 + 2 × clear, rounded up to the next 6" size.
-  function fit(w, l, c){ var need = 2 * ((w + l) / (2 * Math.SQRT2) + c); return { need:need, size:Math.max(12, 6 * Math.ceil(need / 6 - 1e-9)) }; }
+  // Base plate sizing is the shared rule in pfi-rules.js, read through the engine: { need, size, ... }
+  var fit = window.PFI3D.rules.plateFit;
   function setPlate(w, l, c){ var f = fit(w, l, c); S.plateW = w; S.plateL = l; S.clear = c; S.a = S.b = f.size; }
   // With a plate the pocket stays square and never smaller than the plate needs.
   function fixPlate(){ if (!S.plate) return; var n = Math.min(144, Math.max(S.a, fit(S.plateW, S.plateL, S.clear).size)); S.shape = 'sq'; S.a = S.b = n; }
